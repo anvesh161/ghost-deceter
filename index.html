@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#070b12" />
+  <title>PHANTOM // Ghost Scanner</title>
+  <style>
+    :root {
+      --bg: #070b12; --panel: rgba(13, 22, 34, .88); --line: rgba(91, 255, 218, .2);
+      --cyan: #5bffda; --muted: #8ba5b2; --red: #ff5470; --white: #e9ffff;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; min-height: 100vh; color: var(--white);
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif;
+      background: radial-gradient(ellipse at 50% 0%, #142b39 0%, #080e18 43%, #04070c 100%);
+      overflow-x: hidden;
+    }
+    body::before {
+      content: ""; position: fixed; inset: 0; pointer-events: none; opacity: .12;
+      background-image: linear-gradient(rgba(91,255,218,.12) 1px, transparent 1px),
+                        linear-gradient(90deg, rgba(91,255,218,.12) 1px, transparent 1px);
+      background-size: 38px 38px; mask-image: linear-gradient(to bottom, black, transparent 85%);
+    }
+    .wrap { width: min(1050px, 92vw); margin: 0 auto; padding: 25px 0 42px; position: relative; }
+    header { display:flex; justify-content:space-between; align-items:center; gap:12px; margin-bottom:24px; }
+    .brand { display:flex; align-items:center; gap:11px; letter-spacing:.18em; font-weight:900; font-size: .95rem; }
+    .brand-mark { width:36px; height:36px; display:grid; place-items:center; border:1px solid var(--cyan); border-radius:11px; color:var(--cyan); box-shadow:0 0 22px #5bffda30; }
+    .status { color:var(--cyan); font-size:.72rem; letter-spacing:.12em; border:1px solid var(--line); border-radius:30px; padding:8px 12px; }
+    h1 { font-size:clamp(2rem, 6vw, 4rem); line-height:1; margin:12px 0 10px; letter-spacing:-.055em; }
+    .sub { color:var(--muted); margin:0 0 25px; max-width:620px; line-height:1.6; }
+    .layout { display:grid; grid-template-columns:1.2fr .8fr; gap:17px; }
+    .panel { background:var(--panel); border:1px solid var(--line); border-radius:20px; padding:19px; box-shadow:0 15px 55px #0005; backdrop-filter:blur(12px); }
+    .panel-title { display:flex; justify-content:space-between; align-items:center; color:#b8d5d7; font-size:.75rem; letter-spacing:.15em; margin-bottom:15px; }
+    .radar-shell { display:grid; place-items:center; padding:5px 0 12px; }
+    .radar {
+      width:min(72vw, 390px); aspect-ratio:1; border-radius:50%; position:relative; overflow:hidden;
+      border:1px solid #5bffda75; background:
+        radial-gradient(circle, transparent 0 17%, #5bffda17 17.3% 17.7%, transparent 18% 35%, #5bffda22 35.3% 35.7%, transparent 36% 53%, #5bffda22 53.3% 53.7%, transparent 54% 71%, #5bffda22 71.3% 71.7%, transparent 72%),
+        linear-gradient(transparent 49.8%, #5bffda45 50%, transparent 50.3%),
+        linear-gradient(90deg, transparent 49.8%, #5bffda45 50%, transparent 50.3%),
+        radial-gradient(circle, #0c2a2b 0%, #07151e 72%);
+      box-shadow:0 0 35px #5bffda18, inset 0 0 35px #5bffda12;
+    }
+    .radar::before { content:""; position:absolute; inset:0; border-radius:50%; background:conic-gradient(from 0deg, transparent 0deg 290deg, #5bffda08 315deg, #5bffda75 359deg); animation:sweep 4s linear infinite; }
+    .radar::after { content:""; position:absolute; inset:0; border-radius:50%; background:radial-gradient(circle, transparent 68%, #5bffda18 100%); }
+    @keyframes sweep { to { transform:rotate(360deg); } }
+    .blip { position:absolute; width:8px; height:8px; border-radius:50%; background:var(--red); box-shadow:0 0 8px 3px #ff547088; z-index:2; animation:pulse 1.5s infinite; }
+    @keyframes pulse { 50% { opacity:.25; transform:scale(.55); } }
+    .cross { position:absolute; inset:50% auto auto 50%; width:5px; height:5px; background:var(--cyan); border-radius:50%; box-shadow:0 0 12px var(--cyan); z-index:3; transform:translate(-50%,-50%); }
+    .radar-caption { color:var(--muted); font-size:.72rem; letter-spacing:.12em; text-align:center; }
+    .metrics { display:grid; grid-template-columns:repeat(3,1fr); gap:9px; margin-top:15px; }
+    .metric { padding:12px 10px; background:#07131c; border:1px solid #ffffff10; border-radius:12px; }
+    .metric small { display:block; color:var(--muted); font-size:.63rem; letter-spacing:.1em; margin-bottom:7px; }
+    .metric strong { font-size:1.15rem; color:var(--cyan); }
+    .readout { min-height:126px; border:1px solid #ffffff12; border-radius:14px; padding:15px; background:#060d15; margin-bottom:14px; }
+    .readout .big { font-size:1.55rem; font-weight:800; margin:8px 0; }
+    .readout p { color:var(--muted); font-size:.86rem; line-height:1.5; margin:0; }
+    .controls { display:grid; grid-template-columns:1fr 1fr; gap:9px; }
+    button { border:1px solid #5bffda66; color:var(--cyan); background:#0a2429; padding:13px 12px; border-radius:12px; cursor:pointer; font-weight:750; letter-spacing:.04em; transition:.2s; }
+    button:hover { transform:translateY(-2px); background:#10383b; box-shadow:0 5px 20px #5bffda20; }
+    button.primary { grid-column:1/-1; background:var(--cyan); color:#041014; border-color:var(--cyan); }
+    button.primary:hover { background:#a4ffec; }
+    button:disabled { opacity:.55; cursor:wait; transform:none; }
+    .log { margin-top:14px; max-height:130px; overflow:auto; color:#9ab4bc; font: .75rem/1.7 ui-monospace, monospace; }
+    .log div::before { content:"> "; color:var(--cyan); }
+    .camera { display:none; width:100%; border-radius:13px; margin-top:12px; border:1px solid var(--line); background:#000; }
+    .camera.active { display:block; }
+    .disclaimer { color:#758c96; font-size:.72rem; line-height:1.5; margin:18px 2px 0; }
+    .flash-overlay { position:fixed; inset:0; background:#fff; opacity:0; pointer-events:none; z-index:10; transition:opacity .12s; }
+    .flash-overlay.on { opacity:.88; }
+    footer { text-align:center; color:#617780; font-size:.68rem; margin-top:24px; letter-spacing:.08em; }
+    @media (max-width:760px) { .layout { grid-template-columns:1fr; } .wrap { padding-top:18px; } .panel { padding:15px; } }
+  </style>
+</head>
+<body>
+  <div class="flash-overlay" id="flashOverlay"></div>
+  <main class="wrap">
+    <header>
+      <div class="brand"><span class="brand-mark">✦</span> PHANTOM / LAB</div>
+      <div class="status" id="systemStatus">● SYSTEM READY</div>
+    </header>
+    <h1>Ghost Scanner<span style="color:var(--cyan)">.</span></h1>
+    <p class="sub">A spooky paranormal-themed experience. Start a simulated scan, watch the radar sweep, and explore the scanner controls.</p>
+
+    <section class="layout">
+      <div class="panel">
+        <div class="panel-title"><span>LIVE RADAR</span><span id="radarState">IDLE // 00:00</span></div>
+        <div class="radar-shell">
+          <div class="radar" id="radar"><div class="cross"></div></div>
+        </div>
+        <div class="radar-caption">RADAR SWEEP ACTIVE · SIMULATED SIGNALS</div>
+        <div class="metrics">
+          <div class="metric"><small>EMF LEVEL</small><strong id="emf">0.0</strong></div>
+          <div class="metric"><small>SCAN COUNT</small><strong id="scanCount">000</strong></div>
+          <div class="metric"><small>ENERGY</small><strong id="energy">LOW</strong></div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-title"><span>SCANNER CONSOLE</span><span>V 1.0</span></div>
+        <div class="readout" aria-live="polite">
+          <small style="color:var(--cyan);letter-spacing:.13em">SCAN ANALYSIS</small>
+          <div class="big" id="resultTitle">Awaiting scan</div>
+          <p id="resultText">Press INITIATE SCAN to generate a simulated reading.</p>
+        </div>
+        <div class="controls">
+          <button class="primary" id="scanBtn">⚡ INITIATE SCAN</button>
+          <button id="soundBtn">♫ SOUND: OFF</button>
+          <button id="flashBtn">☼ FLASHLIGHT</button>
+          <button id="cameraBtn">▣ CAMERA VIEW</button>
+          <button id="resetBtn">↻ RESET</button>
+        </div>
+        <video id="camera" class="camera" autoplay playsinline muted></video>
+        <div class="log" id="log" aria-label="Activity log"><div>PHANTOM console initialized.</div></div>
+      </div>
+    </section>
+    <p class="disclaimer">For entertainment only. This website does not detect ghosts, spirits, EMF fields, or paranormal activity. Scan readings and radar blips are randomly generated visual effects. Camera access is optional and requires your permission.</p>
+    <footer>PHANTOM LAB · EXPERIMENTAL SIMULATION</footer>
+  </main>
+
+  <script>
+    const $ = (id) => document.getElementById(id);
+    let scanCount = 0;
+    let soundOn = false;
+    let audioContext = null;
+    let cameraStream = null;
+    let scanTimer = null;
+
+    function log(message) {
+      const line = document.createElement('div');
+      line.textContent = new Date().toLocaleTimeString() + ' — ' + message;
+      $('log').prepend(line);
+      while ($('log').children.length > 8) $('log').lastChild.remove();
+    }
+
+    function addBlip() {
+      const radar = $('radar');
+      const blip = document.createElement('span');
+      blip.className = 'blip';
+      const angle = Math.random() * Math.PI * 2;
+      const radius = 12 + Math.random() * 34;
+      blip.style.left = (50 + Math.cos(angle) * radius) + '%';
+      blip.style.top = (50 + Math.sin(angle) * radius) + '%';
+      radar.appendChild(blip);
+      setTimeout(() => blip.remove(), 6500);
+    }
+
+    function beep() {
+      if (!soundOn) return;
+      try {
+        audioContext = audioContext || new (window.AudioContext || window.webkitAudioContext)();
+        const oscillator = audioContext.createOscillator();
+        const gain = audioContext.createGain();
+        oscillator.type = 'sine';
+        oscillator.frequency.setValueAtTime(420, audioContext.currentTime);
+        oscillator.frequency.exponentialRampToValueAtTime(180, audioContext.currentTime + .22);
+        gain.gain.setValueAtTime(.08, audioContext.currentTime);
+        gain.gain.exponentialRampToValueAtTime(.001, audioContext.currentTime + .24);
+        oscillator.connect(gain); gain.connect(audioContext.destination);
+        oscillator.start(); oscillator.stop(audioContext.currentTime + .25);
+      } catch (e) { log('Audio is unavailable in this browser.'); }
+    }
+
+    function initiateScan() {
+      const btn = $('scanBtn');
+      if (btn.disabled) return;
+      btn.disabled = true;
+      $('systemStatus').textContent = '● SCANNING';
+      $('radarState').textContent = 'SCANNING // ...';
+      $('resultTitle').textContent = 'Scanning area...';
+      $('resultText').textContent = 'Sampling simulated readings. Please wait.';
+      $('energy').textContent = '...';
+      log('Scan sequence started.');
+      addBlip(); beep();
+      let ticks = 0;
+      scanTimer = setInterval(() => {
+        ticks++;
+        $('emf').textContent = (Math.random() * 9.8).toFixed(1);
+        if (Math.random() > .45) addBlip();
+        if (ticks >= 8) {
+          clearInterval(scanTimer);
+          scanCount++;
+          const level = (Math.random() * 9.8).toFixed(1);
+          const detected = Math.random() > .58;
+          $('emf').textContent = level;
+          $('scanCount').textContent = String(scanCount).padStart(3, '0');
+          $('energy').textContent = Number(level) > 6 ? 'HIGH' : Number(level) > 3 ? 'MID' : 'LOW';
+          $('resultTitle').textContent = detected ? '⚠ SIGNAL ANOMALY' : '✓ AREA CLEAR';
+          $('resultText').textContent = detected
+            ? 'A fictional signal appeared in this simulated scan. No real-world detection has taken place.'
+            : 'No unusual simulated signal this time. Try another scan to see a different result.';
+          $('systemStatus').textContent = '● SYSTEM READY';
+          $('radarState').textContent = 'COMPLETE // 00:08';
+          btn.disabled = false;
+          log(detected ? 'Simulated anomaly generated.' : 'Simulated scan clear.');
+          beep();
+        }
+      }, 450);
+    }
+
+    $('scanBtn').addEventListener('click', initiateScan);
+    $('soundBtn').addEventListener('click', () => {
+      soundOn = !soundOn;
+      $('soundBtn').textContent = soundOn ? '♫ SOUND: ON' : '♫ SOUND: OFF';
+      log(soundOn ? 'Sound effects enabled.' : 'Sound effects disabled.');
+      if (soundOn) beep();
+    });
+    $('flashBtn').addEventListener('click', () => {
+      const overlay = $('flashOverlay');
+      overlay.classList.add('on');
+      setTimeout(() => overlay.classList.remove('on'), 650);
+      log('Screen flash effect triggered.');
+    });
+    $('cameraBtn').addEventListener('click', async () => {
+      const video = $('camera');
+      if (cameraStream) {
+        cameraStream.getTracks().forEach(track => track.stop());
+        cameraStream = null;
+        video.srcObject = null;
+        video.classList.remove('active');
+        $('cameraBtn').textContent = '▣ CAMERA VIEW';
+        log('Camera stopped.');
+        return;
+      }
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        log('Camera requires a supported browser and HTTPS (or localhost).');
+        alert('Camera access requires HTTPS or localhost and a supported browser.');
+        return;
+      }
+      try {
+        cameraStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' }, audio: false });
+        video.srcObject = cameraStream;
+        video.classList.add('active');
+        $('cameraBtn').textContent = '▣ STOP CAMERA';
+        log('Camera permission granted.');
+      } catch (error) {
+        log('Camera permission denied or camera unavailable.');
+        alert('Camera could not be opened. Check browser permissions and try again.');
+      }
+    });
+    $('resetBtn').addEventListener('click', () => {
+      if (scanTimer) clearInterval(scanTimer);
+      $('scanBtn').disabled = false;
+      $('systemStatus').textContent = '● SYSTEM READY';
+      $('radarState').textContent = 'IDLE // 00:00';
+      $('resultTitle').textContent = 'Awaiting scan';
+      $('resultText').textContent = 'Press INITIATE SCAN to generate a simulated reading.';
+      $('emf').textContent = '0.0'; $('scanCount').textContent = '000'; $('energy').textContent = 'LOW';
+      scanCount = 0;
+      document.querySelectorAll('.blip').forEach(el => el.remove());
+      log('Console reset.');
+    });
+    window.addEventListener('beforeunload', () => {
+      if (cameraStream) cameraStream.getTracks().forEach(track => track.stop());
+    });
+    // Decorative random radar contacts appear independently of scan results.
+    setInterval(() => { if (Math.random() > .48) addBlip(); }, 2800);
+  </script>
+</body>
+</html>
